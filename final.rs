@@ -8,6 +8,10 @@
     Description: 
     
     Language: Rust
-    Ex. Packages: std::io, rand::RngExt
+    Ex. Packages: 
     Deficiencies: None
 */
+
+fn main() {
+    println!("Hello");
+}
