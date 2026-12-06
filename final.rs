@@ -31,13 +31,16 @@ fn create_file() -> String {
         user_input.clear();
         io::stdin().read_line(&mut user_input).expect("error");
         user_choice = user_input.trim().to_string();
+        if &user_choice == "exit" {
+            process::exit(1);
+        }
 
         // check if punctuation is used
-        if !user_choice.to_string().chars().any(|c| c.is_ascii_punctuation()) {
+        if !user_choice.to_string().chars().any(|c| c.is_ascii_punctuation()) && !user_choice.contains(' '){
             break;
         }
 
-        println!("Invalid name. Make sure the file name contains no punctuation. Try again:");
+        println!("Invalid name. Make sure the file name contains no punctuation or spaces. Try again:");
         
     }
     println!("User's file name = {user_choice}");
@@ -62,6 +65,9 @@ fn load_file() -> String {
         user_input.clear();
         io::stdin().read_line(&mut user_input).expect("error");
         user_choice = user_input.trim().to_string();
+        if &user_choice == "exit" {
+            process::exit(1);
+        }
         let path : &Path = Path::new(&user_choice);
         // check if exists and csv file extension
         if Path::new(&user_choice).is_file() && path.extension().and_then(|ext| ext.to_str()).map(|ext| ext.eq_ignore_ascii_case("csv")).unwrap_or(false) {
