@@ -19,6 +19,7 @@ use std::fs::File;
 use std::fs;
 use std::io::Write;
 use std::process;
+use std::path::Path;
 
 fn create_file() -> String {
     // ask for file name and handle checks for user's choice of file name.
@@ -52,8 +53,26 @@ fn create_file() -> String {
     file_name
 }
 
-fn _load_file() {
+fn load_file() -> String {
+    println!("Enter your csv file's name:");
+    let mut user_input = String::new();
+    let mut user_choice = String::new();
+    // loop until valid file is chosen
+    loop {
+        user_input.clear();
+        io::stdin().read_line(&mut user_input).expect("error");
+        user_choice = user_input.trim().to_string();
+        let path : &Path = Path::new(&user_choice);
+        // check if exists and csv file extension
+        if Path::new(&user_choice).is_file() && path.extension().and_then(|ext| ext.to_str()).map(|ext| ext.eq_ignore_ascii_case("csv")).unwrap_or(false) {
+            break;
+        }
 
+        println!("Invalid file name. Enter a .csv file:")
+    }
+
+    println!("user's file is: {user_choice}");
+    user_choice
 }
 
 
@@ -92,6 +111,7 @@ fn main() {
         file_name = create_file();
     } else {
         println!("user chose to modify file.");
+        file_name = load_file();
     }
 
     // switch case
