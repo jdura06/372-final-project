@@ -5,13 +5,25 @@
     Instructor: L. McCann
     TAs: Claire, Hansen, and Bilal
 
-    Description: Flashcard quiz taker. Study flashcards and definitions and 
-                 quiz your knowledge. Add definitions directly to csv file. 
+    Description: This program is a terminal Flashcard quiz taker. You can study
+                 flashcards and definitions or quiz your knowledge on them. The
+                 program focuses on loops, IO, and reading/writing to files. The 
+                 user is prompted to either load an existing file or create a
+                 new one. Once chosen, the program loops through, prompting the
+                 user. They have a list of commands to let them interact with
+                 their flashcards. The user can add/delete flashcards, quiz 
+                 themselves, print all flashcards, or find a word's definition.
+                 This is all done with a csv file, where the first item in each
+                 line is the word, and the second is the definition. Main has 
+                 two main loops: the one that handles the file choosing, and 
+                 the other one that handles the file modifying with a switch
+                 case. The user is able to terminate the program any time by
+                 typing "exit" to the terminal.
 
-                 Loop and prompt player.
     
     Language: Rust
-    Ex. Packages: std::io, std::fs::File, 
+    Ex. Packages: std::io, std::fs::File, std::fs, std::io::Write, std::process
+                  std::path::Path, rand::prelude::*
     Deficiencies: None
 */
 
@@ -23,6 +35,10 @@ use std::process;
 use std::path::Path;
 use rand::prelude::*;
 
+/*
+    This function creates a csv file with the specified filename given by the user.
+    The file is stored in the same folder as the final.rs file.
+*/
 fn create_file() -> String {
     // ask for file name and handle checks for user's choice of file name.
     println!("Name your file:");
@@ -55,9 +71,13 @@ fn create_file() -> String {
         eprintln!("Error: {}", e);
     }
 
+    // returns the file name as a string
     file_name
 }
 
+/*
+    This function loads a file by the given filename. It searches for the file in the current directory.
+*/
 fn load_file() -> String {
     println!("Enter your csv file's name: ('filename'.csv)");
     let mut user_input = String::new();
@@ -68,7 +88,7 @@ fn load_file() -> String {
         io::stdin().read_line(&mut user_input).expect("error");
         user_choice = user_input.trim().to_string();
         if &user_choice == "exit" {
-            process::exit(1);
+            process::exit(0);
         }
         let path : &Path = Path::new(&user_choice);
         // check if exists and csv file extension
@@ -83,6 +103,15 @@ fn load_file() -> String {
     user_choice
 }
 
+/*
+    This file allows the user to modify an existing .csv file.
+    The user can either add or delete entries. If adding, this function
+    asks for the word of entry, and then asks for the definition of the word.
+    If deleting an entry, the function asks for the word of entry, then searches
+    for the entry and either deletes the first entry that matches or returns if
+    the corresponding entry is not found.
+    
+*/
  fn modify_file<P>(filename: P) -> io::Result<()>
  where
     P: AsRef<Path>,
@@ -90,12 +119,7 @@ fn load_file() -> String {
     // vector of all lines of file contents
     let content = fs::read_to_string(&filename)?;
     let mut lines: Vec<String> = content.lines().map(String::from).collect();
-    println!("{:?}", lines);
-    // base case
-    //if lines.len() == 0 {
-     //   println!("Flashcard set has no flashcards, add flashcards and try again.\nEnter your command:");
-       // return Ok(());
-    //}
+    
     let flashcard_amount = lines.len();
     loop {
         let mut user_input = String::new();
@@ -144,6 +168,10 @@ fn load_file() -> String {
                 break;
             //delete
             } else if user_processed.as_str() == "del" {
+                if lines.len() == 0 {
+                    println!("Flashcard set has no flashcards, add flashcards and try again.\nEnter your command:");
+                    return Ok(());
+                }
                 println!("Enter word of entry you wish to delete:");
                 let mut word = String::new();
                 io::stdin().read_line(&mut word).expect("error");
@@ -191,10 +219,11 @@ fn load_file() -> String {
                     Err(error) => println!("Unable to update file"),
                 }
                 break;
-            //unknown command
+            //all -> print all entries
             } else if user_processed.as_str() == "all" {
                 all(&filename);
                 break;
+            //unknown command
             } else {
                 println!("Could not verify command, try again");
                 break;
@@ -204,6 +233,13 @@ fn load_file() -> String {
     Ok(())
  }
 
+/*
+    This function allows the user to test themselves by showing entries
+    in random order, showing the definition and asking for the corresponding
+    word for that entry. The user has unlimited attempts to guess, or can
+    simply skip the entry. After all entries have been shown, the user recieves a
+    score, where points are only awarded for first-time correct answers.
+*/
 fn quiz<P>(filename: P) -> io::Result<()> 
 where
     P: AsRef<Path>,
@@ -270,6 +306,12 @@ where
     Ok(())
 }
 
+/*
+    This function prints out all the flashcard entries in the file. It loops 
+    through each line in the csv file and prints it out in the terminal with
+    the word and then the definition. If there are no flashcards, it notifies
+    the user.
+*/
 fn all<P>(filename: P) -> io::Result<()> 
 where
     P: AsRef<Path>,
@@ -278,6 +320,12 @@ where
     let content = fs::read_to_string(filename)?;
     let mut lines: Vec<String> = content.lines().map(String::from).collect();
     
+    // base case
+    if lines.len() == 0 {
+        println!("Flashcard set has no flashcards, add flashcards and try again.\nEnter your command:");
+        return Ok(());
+    }
+
     // iterate and print all
     for i in 0..lines.len()  {
         let flashcard_parts: Vec<&str> = lines[i].split(",").collect();
@@ -289,10 +337,67 @@ where
     Ok(())
 }
 
+/*
+    This function finds a given word and prints out its definition. It takes
+    the user's input and loops through the file until it finds the word. If
+    the word is not found, the user is notified. If it is, the defintion is
+    printed.
+*/
+fn find<P>(filename: P) -> io::Result<()>
+where
+    P: AsRef<Path>,
+{
+    // vector of all lines of file contents
+    let content = fs::read_to_string(filename)?;
+    let mut lines: Vec<String> = content.lines().map(String::from).collect();
+    
+    // base case
+    if lines.len() == 0 {
+        println!("Flashcard set has no flashcards, add flashcards and try again.\nEnter your command:");
+        return Ok(());
+    }
+
+    println!("Enter a word to search for its definition (or \"stop\" to quit search or \"exit\" to exit program): ");
+
+    // let user enter a word to search
+    let mut user_input = String::new();
+    let mut user_word = String::new();
+    
+    loop {
+        user_input.clear();
+        io::stdin().read_line(&mut user_input).expect("error");
+        user_word = user_input.trim().to_string().to_lowercase();
+
+        if user_word.as_str() == "exit" {
+            process::exit(0);
+        }
+        if user_word.as_str() == "stop" {
+            println!("Enter your next command:");
+            return Ok(());
+        }
+
+        // loop and find definition
+        for flashcard in &lines {
+            let flashcard_parts: Vec<&str> = flashcard.split(",").collect();
+            let answer = &flashcard_parts[0];
+            let definition = &flashcard_parts[1];
+            if user_word.as_str() == *answer {
+                println!("{definition}");
+                return Ok(());
+            }
+        }
+
+        println!("Word not found, try again (or \"stop\" to quit search or \"exit\" to exit program):");
+
+    }
+
+    Ok(())
+}
+
 
 fn main() {
     
-    println!("Welcome to the Flashcard Quiz Taker!\n\nEnter \"n\" to create a new flashcard set, \"m\" to modify an existing one (use \"help\" for commands):");
+    println!("Welcome to the Flashcard Quiz Taker!\n\nEnter \"n\" to create a new flashcard set, \"l\" to load an existing one (use \"help\" for commands):");
     // first prompt, ask user if they have a file or if a new file should be created.
     let mut user_input = String::new();
     let mut user_choice = String::new();
@@ -301,10 +406,9 @@ fn main() {
         user_input.clear();
         io::stdin().read_line(&mut user_input).expect("error");
         user_choice = user_input.trim().to_string();
-        // println!("user said: {user_choice}");
 
-        // if not n, m, or exit, loop again.
-        if matches!(user_choice.as_str(), "n" | "m" | "exit" | "help") {
+        // if not n, l, or exit, loop again.
+        if matches!(user_choice.as_str(), "n" | "l" | "exit" | "help") {
             if user_choice == "exit" {
                 process::exit(0);
             } else if user_choice == "help" {
@@ -314,7 +418,7 @@ fn main() {
             break;
         }
 
-        println!("invalid command, please enter \"n\" to create a new flashcard set or \"m\" to use an existing one: (use \"help\" for commands):");
+        println!("invalid command, please enter \"n\" to create a new flashcard set or \"l\" to use an existing one: (use \"help\" for commands):");
     }
 
     // get file 
@@ -327,37 +431,27 @@ fn main() {
         println!("File loaded successfully\n");
     }
 
-    // switch case; make the file variable and prompt user with options to modify it, quiz, clear, etc...
-    // modify: add/delete flashcard
-        // help
-    // add -> name + definition
-    // del -> name if repeat entries w/ name del first encountered
-    // quiz -> randomly select entry ask for name. Infinite tries or until user types next
-    // stop -> stop quiz, not program
-                // "this object is very big" 
-                // wrong -> WRONG! (type "next" to skip)
-    //          correct! give next flashcard
-        // once finished give score (how many entries they got first try) + percentage
-                //boolean firstTry = true -> wrong = false
-    println!("Command List:\nm: add or delete from flashcard set.\nq: quiz yourself.\nall: print all words and their definitions.\nhelp: prints command list.\nexit: terminate program.\n\nEnter your command:");
+    println!("Command List:\nm: add or delete from flashcard set.\nq: quiz yourself.\na: print all words and their definitions.\nf: find a specific definition based on the word.\nhelp: prints command list.\nexit: terminate program.\n\nEnter your command:");
     
 
-    // switch case
+    // loop and prompt user for command.
     let mut user_input = String::new();
     let mut user_choice = String::new();
     loop {
-        println!("Enter your next command:");
         user_input.clear();
         io::stdin().read_line(&mut user_input).expect("error");
         user_choice = user_input.trim().to_string();
 
+        // switch case, all possible commands the user can enter
+        // If the command is not in the switch case, the catch all case
+        // notifies the user.
         match user_choice.as_str() {
-            // "help" | "exit" => println!("joe mama"),
             "exit" => process::exit(0),
-            "help" => println!("Command List:\nm: add or delete from flashcard set.\nq: quiz yourself.\nall: print all words and their definitions.\nhelp: prints command list.\nexit: terminate program.\n\nEnter your command:"),
+            "help" => println!("Command List:\nm: add or delete from flashcard set.\nq: quiz yourself.\na: print all words and their definitions.\nf: find a specific definition based on the word.\nhelp: prints command list.\nexit: terminate program.\n\nEnter your command:"),
             "m" => modify_file(&file_name).expect("REASON"),
             "q" => quiz(&file_name).expect("REASON"),
-            "all" => all(&file_name).expect("REASON"),
+            "a" => all(&file_name).expect("REASON"),
+            "f" => find(&file_name).expect("REASON"),
             _ => println!("Inavlid command. Try again or type \"help\" for a list of commands.\n\nEnter your command:"),
         }
     }
